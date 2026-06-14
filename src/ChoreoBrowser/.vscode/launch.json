@@ -1,0 +1,11 @@
+{
+    "configurations": [
+        {
+            "name": "C#: Choreo-Browser",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}\\choreobrowser.csproj",
+            "launchConfigurationId": "TargetFramework=;choreobrowser"
+        }
+    ]
+}
