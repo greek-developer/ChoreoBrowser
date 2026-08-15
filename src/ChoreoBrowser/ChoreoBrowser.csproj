@@ -1,14 +1,66 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+
+    <!-- Global-tool packaging. Names follow the grdev standard:
+         repo = choreo-browser-cli, PackageId = grdev.<repo>, command = <repo> without -cli. -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>choreo-browser</ToolCommandName>
+    <PackageId>grdev.choreo-browser-cli</PackageId>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\release</PackageOutputPath>
+
+    <!-- Package metadata -->
+    <Title>Choreo Browser</Title>
+    <Description>Choreographs Playwright browser actions from .cbs playlist scripts.</Description>
+    <Authors>greek-developer</Authors>
+    <RepositoryUrl>https://github.com/greek-developer/choreo-browser-cli</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/greek-developer/choreo-browser-cli</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Playwright" Version="1.54.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- Generate ProductionVersion.json at build time: the single source of truth for
+       "what is running here". Captures the computed version, the exact commit, and the
+       build time. Never hand-edit it - it is regenerated on every build. -->
+  <Target Name="GenerateProductionVersion" AfterTargets="Build;Publish">
+    <!-- The oneline format emits "&lt;40-char-sha&gt; &lt;subject&gt;" with no % placeholder, which
+         MSBuild's batch-file Exec would otherwise mangle. Strip the sha+space to get the subject. -->
+    <Exec Command="git log -1 --format=oneline --no-decorate"
+          ConsoleToMSBuild="true" ContinueOnError="true"
+          WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_CommitLine" />
+    </Exec>
+    <PropertyGroup>
+      <_CommitMessage Condition="'$(_CommitLine)' != '' and $(_CommitLine.Length) &gt; 41">$(_CommitLine.Substring(41))</_CommitMessage>
+      <_PvMsg>$(_CommitMessage.Replace('\','\\').Replace('&quot;','\&quot;'))</_PvMsg>
+      <_PvTime>$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))</_PvTime>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PvLines Include="{" />
+      <_PvLines Include="  &quot;version&quot;: &quot;$(Version)&quot;," />
+      <_PvLines Include="  &quot;commit&quot;: {" />
+      <_PvLines Include="    &quot;message&quot;: &quot;$(_PvMsg)&quot;," />
+      <_PvLines Include="    &quot;sha&quot;: &quot;$(GitCommitId)&quot;" />
+      <_PvLines Include="  }," />
+      <_PvLines Include="  &quot;build&quot;: {" />
+      <_PvLines Include="    &quot;time&quot;: &quot;$(_PvTime)&quot;" />
+      <_PvLines Include="  }" />
+      <_PvLines Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OutDir)ProductionVersion.json"
+                      Lines="@(_PvLines)" Overwrite="true" WriteOnlyWhenDifferent="false" />
+    <Copy SourceFiles="$(OutDir)ProductionVersion.json" DestinationFolder="$(PublishDir)"
+          Condition="'$(PublishDir)' != '' and '$(_IsPublishing)' == 'true'" SkipUnchangedFiles="false" />
+  </Target>
 
 </Project>

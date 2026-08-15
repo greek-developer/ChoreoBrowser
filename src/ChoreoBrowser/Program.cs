@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Playwright;
 
@@ -13,6 +14,16 @@ public class Program
 {
     public static async Task Main(string[] args)
     {
+        // A Windows console defaults to a legacy code page; pin UTF-8 so redirected or
+        // piped output keeps em dashes, arrows and emoji intact.
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        if (args.Length > 0 && args[0] == "version")
+        {
+            PrintVersion();
+            return;
+        }
+
         if (false)
         {
             await RunAsync();
@@ -99,6 +110,28 @@ public class Program
             await Task.Delay(TimeSpan.FromSeconds(30));
         }        
     } 
+
+    // Reads the ProductionVersion.json that ships beside the tool (generated at build time)
+    // and prints the identity of the running build. See the grdev standard, "Production
+    // version file".
+    public static void PrintVersion()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "ProductionVersion.json");
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("version: unknown (ProductionVersion.json not found)");
+            return;
+        }
+
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var root = doc.RootElement;
+        var commit = root.GetProperty("commit");
+
+        Console.WriteLine($"version: {root.GetProperty("version").GetString()}");
+        Console.WriteLine($"commit-text: {commit.GetProperty("message").GetString()}");
+        Console.WriteLine($"commit-sha: {commit.GetProperty("sha").GetString()}");
+        Console.WriteLine($"build-time: {root.GetProperty("build").GetProperty("time").GetString()}");
+    }
 
     public static async Task RunFromScenario(string[] scenario)
     {
