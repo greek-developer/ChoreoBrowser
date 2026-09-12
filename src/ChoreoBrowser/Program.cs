@@ -131,6 +131,8 @@ public class Program
         Console.WriteLine($"commit-text: {commit.GetProperty("message").GetString()}");
         Console.WriteLine($"commit-sha: {commit.GetProperty("sha").GetString()}");
         Console.WriteLine($"build-time: {root.GetProperty("build").GetProperty("time").GetString()}");
+        Console.WriteLine();
+        Console.WriteLine("To update: dotnet tool update -g grdev.choreo-browser-cli");
     }
 
     public static async Task RunFromScenario(string[] scenario)
